@@ -1,0 +1,6 @@
+{
+  "name": "Warkop PTS 69 - QR Table Ordering & Cashier System",
+  "description": "Sistem pemesanan meja QR mandiri, kasir verifikasi tunai/QRIS, kitchen display system, dan dashboard manajemen operasional Warkop PTS 69.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

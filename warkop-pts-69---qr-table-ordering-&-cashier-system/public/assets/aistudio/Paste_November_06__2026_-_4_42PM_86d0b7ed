@@ -1,0 +1,1133 @@
+# PRODUCT REQUIREMENTS DOCUMENT (PRD)
+# WARKOP PTS 69
+## QR Table Ordering & Cashier Management System
+
+**Document Version:** 1.0  
+**Status:** FINAL – SOURCE OF TRUTH  
+**Project:** Warkop PTS 69  
+**Timezone:** Asia/Jakarta (WIB)  
+**Currency:** Indonesian Rupiah (IDR)  
+**Backend:** Firebase  
+**Development Mode:** Local Development & Firebase Emulator  
+**Production Deployment:** BLOCKED – Requires Explicit Owner Approval
+
+---
+
+# 1. PROJECT OVERVIEW
+
+## 1.1 Product Description
+
+Warkop PTS 69 merupakan aplikasi web untuk mengelola pemesanan makanan dan minuman melalui QR Code di setiap meja, dilengkapi dengan sistem kasir dan manajemen pesanan.
+
+Sistem memungkinkan pelanggan melakukan pemesanan secara mandiri menggunakan smartphone tanpa perlu membuat akun atau login.
+
+Pesanan yang dibuat pelanggan tidak langsung masuk ke proses produksi. Pelanggan harus melakukan pembayaran terlebih dahulu kepada kasir.
+
+Setelah kasir mengonfirmasi pembayaran, pesanan diteruskan ke bagian produksi untuk diproses.
+
+Aplikasi memiliki dua bagian utama:
+
+1. Customer Ordering System.
+2. Admin & Cashier Management Dashboard.
+
+## 1.2 Project Objectives
+
+Tujuan pengembangan:
+
+- Mempermudah pelanggan melakukan pemesanan.
+- Mengurangi ketergantungan terhadap pemesanan manual.
+- Mengurangi kesalahan pencatatan pesanan.
+- Mempermudah kasir melakukan verifikasi pembayaran.
+- Mempermudah staf memantau pesanan.
+- Menyediakan pengelolaan menu dan meja.
+- Menyediakan pencatatan transaksi.
+- Menyediakan sistem operasional yang aman dan dapat dikembangkan.
+
+## 1.3 Target Users
+
+1. Customer: Pelanggan yang melakukan pemesanan.
+2. Cashier: Staf yang memverifikasi pembayaran.
+3. Kitchen/Production Staff: Staf yang memproses pesanan.
+4. Admin: Pengelola menu, meja, staf, transaksi, dan pengaturan sistem.
+5. Owner: Pemilik usaha yang memiliki kontrol penuh terhadap operasional dan persetujuan deployment.
+
+---
+
+# 2. CORE BUSINESS RULES
+
+Aturan berikut bersifat WAJIB dan tidak boleh diubah tanpa persetujuan owner.
+
+1. Pelanggan memesan melalui QR Code meja.
+2. Pelanggan tidak diwajibkan login.
+3. Setiap checkout menghasilkan nomor pesanan individual.
+4. Setiap pelanggan memiliki pesanan dan nomor pesanan masing-masing.
+5. Pesanan tidak langsung masuk ke dapur.
+6. Produksi hanya boleh dimulai setelah kasir mengonfirmasi pembayaran.
+7. Metode pembayaran MVP hanya:
+   - Tunai.
+   - QRIS.
+8. Pelanggan hanya melihat nomor pesanan dan total pembayaran pada halaman konfirmasi.
+9. Kasir menggunakan dashboard yang dapat diakses melalui tablet.
+10. MVP tidak menggunakan printer.
+11. Semua harga menggunakan IDR integer.
+12. Semua waktu operasional menggunakan Asia/Jakarta.
+13. Validasi bisnis wajib dilakukan oleh backend.
+14. Firebase merupakan backend resmi.
+15. Tidak diperbolehkan menggunakan MongoDB atau FastAPI sebagai business logic utama.
+
+---
+
+# 3. CUSTOMER ORDERING SYSTEM
+
+## 3.1 QR Code Table Access
+
+Setiap meja memiliki QR Code unik.
+
+Ketika pelanggan memindai QR Code:
+
+1. Browser membuka halaman pemesanan.
+2. Sistem membaca token QR.
+3. Backend memvalidasi token.
+4. Sistem memastikan meja masih aktif.
+5. Sistem menghubungkan sesi pemesanan dengan meja yang valid.
+6. Pelanggan dapat melihat menu dan melakukan pemesanan.
+
+Ketentuan keamanan:
+
+- QR menggunakan random token, bukan ID meja yang mudah ditebak.
+- Token harus divalidasi backend.
+- QR hanya berlaku untuk meja aktif.
+- QR tidak boleh memberikan akses ke data pesanan pelanggan lain.
+- QR tidak boleh digunakan untuk membaca data internal.
+- Token tidak boleh menjadi sarana akses dashboard.
+
+Format URL dapat menggunakan struktur seperti:
+
+`/menu?table=<QR_TOKEN>`
+
+Nama parameter implementasi dapat disesuaikan selama aturan keamanan dipenuhi.
+
+## 3.2 Customer Menu
+
+Pelanggan dapat:
+
+- Melihat daftar menu.
+- Melihat nama produk.
+- Melihat harga.
+- Melihat deskripsi apabila tersedia.
+- Melihat gambar apabila tersedia.
+- Memilih produk.
+- Menentukan jumlah pesanan.
+- Memilih topping atau tambahan apabila tersedia.
+- Menambahkan produk ke keranjang.
+- Mengubah jumlah pesanan.
+- Menghapus produk dari keranjang.
+- Melihat subtotal dan total.
+
+Ketentuan:
+
+- Menu dan harga berasal dari sumber data resmi.
+- Jangan membuat produk, harga, topping, atau deskripsi fiktif.
+- Harga harus divalidasi ulang oleh backend ketika checkout.
+- Perubahan harga tidak boleh menyebabkan manipulasi nominal oleh pelanggan.
+
+## 3.3 Shopping Cart
+
+Keranjang menyimpan pilihan produk pelanggan.
+
+Informasi yang diperlukan:
+
+- Product ID.
+- Product name.
+- Quantity.
+- Selected toppings/add-ons jika tersedia.
+- Unit price.
+- Subtotal.
+
+Keranjang harus terhubung dengan sesi meja pelanggan.
+
+Ketentuan:
+
+- Quantity harus valid.
+- Produk harus masih aktif.
+- Produk yang tidak tersedia tidak boleh dipesan.
+- Total harus dihitung ulang oleh backend.
+- Client tidak boleh menjadi sumber kebenaran harga.
+
+## 3.4 Checkout
+
+Ketika pelanggan menekan tombol checkout:
+
+1. Sistem memeriksa keranjang.
+2. Sistem memvalidasi QR token dan meja.
+3. Sistem memeriksa status produk.
+4. Sistem mengambil harga resmi dari backend.
+5. Sistem menghitung ulang total pembayaran.
+6. Sistem membuat pesanan.
+7. Sistem menghasilkan nomor pesanan unik.
+8. Sistem menyimpan pesanan dengan status pembayaran pending.
+9. Sistem menampilkan halaman konfirmasi pesanan.
+
+Checkout wajib menggunakan fungsi backend `submitCheckout`.
+
+### Checkout Requirements
+
+- Tidak membutuhkan login pelanggan.
+- Setiap checkout menghasilkan order tersendiri.
+- Tidak menggabungkan pesanan pelanggan berbeda.
+- Menggunakan idempotency untuk mencegah duplikasi checkout.
+- Harga dihitung ulang di backend.
+- Tidak menerima total pembayaran yang dimanipulasi client.
+- Tidak membuat pesanan apabila meja atau QR tidak valid.
+- Tidak membuat pesanan apabila produk tidak valid.
+- Operasi pembuatan pesanan harus aman terhadap request berulang.
+
+## 3.5 Order Number
+
+Format nomor pesanan:
+
+`PTS-YYYYMMDD-001`
+
+Contoh:
+
+`PTS-20261019-001`
+
+Ketentuan:
+
+- Menggunakan tanggal Asia/Jakarta.
+- Nomor urut bertambah berdasarkan mekanisme backend.
+- Nomor pesanan tidak boleh duplikat.
+- Nomor dibuat secara aman melalui transaksi backend.
+- Nomor pesanan bukan ID dokumen internal Firebase.
+
+## 3.6 Order Success Page
+
+Setelah checkout berhasil, pelanggan diarahkan ke halaman konfirmasi.
+
+Informasi yang BOLEH ditampilkan:
+
+- Nomor pesanan.
+- Total pembayaran.
+
+Informasi yang TIDAK BOLEH ditampilkan:
+
+- Daftar pesanan pelanggan lain.
+- Data pelanggan lain.
+- Informasi internal kasir.
+- Data transaksi internal.
+- Informasi autentikasi.
+- Data operasional dashboard.
+
+Halaman ini memberikan informasi bahwa pelanggan harus melakukan pembayaran kepada kasir.
+
+---
+
+# 4. CASHIER MANAGEMENT SYSTEM
+
+## 4.1 Cashier Dashboard
+
+Kasir menggunakan dashboard yang dioptimalkan untuk tablet.
+
+Dashboard menampilkan pesanan yang membutuhkan tindakan pembayaran.
+
+Informasi pesanan:
+
+- Nomor pesanan.
+- Nomor meja.
+- Daftar produk.
+- Quantity.
+- Topping/add-ons jika tersedia.
+- Total pembayaran.
+- Waktu pemesanan.
+- Status pembayaran.
+
+## 4.2 Payment Verification
+
+Kasir bertanggung jawab memverifikasi pembayaran pelanggan.
+
+Metode pembayaran MVP:
+
+### A. Tunai
+
+1. Pelanggan menunjukkan nomor pesanan.
+2. Kasir mencari pesanan.
+3. Kasir memeriksa total.
+4. Kasir menerima pembayaran tunai.
+5. Kasir mengonfirmasi pembayaran.
+6. Backend memvalidasi tindakan.
+7. Status pembayaran berubah menjadi paid.
+8. Pesanan diteruskan ke produksi.
+
+### B. QRIS
+
+1. Pelanggan melakukan pembayaran menggunakan QRIS.
+2. Pelanggan menunjukkan bukti atau informasi pembayaran kepada kasir.
+3. Kasir melakukan verifikasi pembayaran.
+4. Kasir mengonfirmasi pembayaran.
+5. Backend memvalidasi tindakan.
+6. Status pembayaran berubah menjadi paid.
+7. Pesanan diteruskan ke produksi.
+
+**Catatan:** MVP menggunakan verifikasi manual oleh kasir. Integrasi payment gateway dan verifikasi QRIS otomatis tidak termasuk scope MVP.
+
+## 4.3 Payment Confirmation Rules
+
+- Hanya staf dengan role yang berwenang yang dapat mengonfirmasi pembayaran.
+- Pesanan pending tidak boleh diproduksi.
+- Konfirmasi pembayaran harus diproses backend.
+- Tidak boleh ada perubahan status hanya melalui manipulasi frontend.
+- Konfirmasi pembayaran harus idempotent.
+- Pembayaran harus tercatat dengan metode yang benar.
+- Waktu pembayaran dan staf yang melakukan konfirmasi harus dicatat.
+
+## 4.4 Payment Status
+
+Status pembayaran:
+
+- `pending`
+- `paid`
+- `failed` atau `cancelled` jika mekanisme pembatalan diterapkan.
+
+Status pembayaran harus terpisah dari status produksi.
+
+---
+
+# 5. PRODUCTION MANAGEMENT
+
+## 5.1 Production Dashboard
+
+Dashboard produksi digunakan untuk melihat pesanan yang sudah dibayar.
+
+Pesanan hanya boleh muncul sebagai pekerjaan produksi setelah pembayaran dikonfirmasi.
+
+Informasi:
+
+- Nomor pesanan.
+- Nomor meja.
+- Produk.
+- Quantity.
+- Catatan pesanan jika tersedia.
+- Waktu pembayaran.
+- Status produksi.
+
+## 5.2 Production Workflow
+
+Alur produksi:
+
+1. Kasir mengonfirmasi pembayaran.
+2. Pesanan masuk ke daftar produksi.
+3. Staf mulai menyiapkan pesanan.
+4. Status berubah menjadi cooking.
+5. Setelah selesai, status berubah menjadi ready.
+6. Setelah diserahkan kepada pelanggan, status berubah menjadi served.
+
+## 5.3 Fulfillment Status
+
+Status produksi/pemenuhan:
+
+- `pending`
+- `cooking`
+- `ready`
+- `served`
+
+Aturan:
+
+- `pending` berarti pesanan belum mulai diproduksi.
+- `cooking` berarti pesanan sedang diproses.
+- `ready` berarti pesanan siap diserahkan.
+- `served` berarti pesanan sudah diserahkan.
+
+Aturan terpenting:
+
+Pesanan dengan pembayaran pending tidak boleh berubah menjadi cooking.
+
+Setiap perubahan status harus divalidasi backend dan dicatat.
+
+---
+
+# 6. ADMIN DASHBOARD
+
+## 6.1 Dashboard Overview
+
+Admin dapat melihat ringkasan operasional.
+
+Informasi yang direncanakan:
+
+- Total transaksi.
+- Total pendapatan.
+- Jumlah pesanan.
+- Pesanan pending.
+- Pesanan sedang diproses.
+- Pesanan selesai.
+- Ringkasan aktivitas operasional.
+
+Semua angka harus berasal dari data transaksi yang valid.
+
+## 6.2 Menu Management
+
+Admin dapat:
+
+- Menambahkan produk.
+- Mengedit produk.
+- Menghapus atau menonaktifkan produk.
+- Mengatur harga.
+- Mengatur kategori.
+- Mengatur deskripsi.
+- Mengelola gambar.
+- Mengelola topping/add-ons.
+- Mengatur ketersediaan produk.
+
+Ketentuan:
+
+- Harga disimpan sebagai integer IDR.
+- Produk tidak tersedia tidak boleh dipesan.
+- Perubahan menu harus tervalidasi.
+- Jangan mengisi menu atau harga menggunakan data fiktif.
+- Initial menu kosong apabila belum tersedia data resmi.
+- Admin mengisi data menu melalui dashboard.
+
+## 6.3 Table Management
+
+Admin dapat:
+
+- Membuat meja.
+- Mengedit nama atau nomor meja.
+- Mengaktifkan meja.
+- Menonaktifkan meja.
+- Membuat QR Code.
+- Melihat QR Code.
+- Mengunduh atau mencetak QR Code secara manual jika dibutuhkan.
+
+Ketentuan:
+
+- Setiap meja mempunyai token unik.
+- Token dapat dirotasi jika diperlukan.
+- Meja nonaktif tidak dapat menerima pesanan.
+- QR tidak boleh mengekspos data internal.
+
+## 6.4 Staff Management
+
+Admin dapat mengelola staf:
+
+- Membuat akun staf.
+- Menetapkan role.
+- Mengubah role.
+- Menonaktifkan akun.
+- Mengelola akses.
+
+Role harus divalidasi backend.
+
+Tidak boleh mempercayai role yang dikirim oleh frontend.
+
+## 6.5 Transaction Management
+
+Admin dapat melihat riwayat transaksi.
+
+Informasi transaksi:
+
+- Order number.
+- Tanggal.
+- Nomor meja.
+- Total.
+- Metode pembayaran.
+- Status pembayaran.
+- Status produksi.
+- Kasir yang mengonfirmasi pembayaran.
+
+Data transaksi harus konsisten dengan catatan pesanan dan pembayaran.
+
+## 6.6 Settings
+
+Pengaturan sistem dapat mencakup:
+
+- Identitas Warkop PTS 69.
+- Pengaturan operasional.
+- Konfigurasi meja.
+- Pengaturan sistem yang diperlukan.
+
+Pengaturan sensitif hanya boleh dilakukan oleh role yang berwenang.
+
+---
+
+# 7. USER ROLES & ACCESS CONTROL
+
+Role utama:
+
+| Role | Hak akses |
+|---|---|
+| Customer | Melihat menu, membuat pesanan, melihat konfirmasi pesanan sendiri |
+| Cashier | Melihat pesanan dan mengonfirmasi pembayaran |
+| Kitchen/Production | Melihat dan memperbarui status produksi |
+| Admin | Mengelola menu, meja, staf, transaksi, dan operasional |
+| Owner | Kontrol penuh dan persetujuan perubahan/deployment |
+
+Ketentuan:
+
+1. Authentication menggunakan Firebase Authentication untuk staf.
+2. Pelanggan tidak wajib melakukan authentication.
+3. Role disimpan dan diverifikasi melalui mekanisme backend yang aman.
+4. Firestore Security Rules harus menerapkan pembatasan akses.
+5. Callable Functions harus melakukan pemeriksaan role.
+6. Jangan mempercayai role dari localStorage atau state frontend.
+7. Staf tidak boleh mengakses fungsi di luar kewenangannya.
+
+---
+
+# 8. TECHNICAL ARCHITECTURE
+
+## 8.1 Official Technology Stack
+
+Backend resmi:
+
+**Firebase**
+
+Komponen:
+
+- Firebase Firestore.
+- Firebase Cloud Functions.
+- Firebase Authentication.
+- Firebase Local Emulator Suite.
+
+Frontend mengikuti stack yang telah tersedia pada proyek setelah audit repository.
+
+Tidak diperbolehkan mengganti backend resmi menjadi Supabase, MongoDB, atau FastAPI.
+
+## 8.2 Backend Responsibilities
+
+Firebase Cloud Functions bertanggung jawab untuk:
+
+- Validasi QR token.
+- Validasi meja.
+- Validasi produk.
+- Validasi harga.
+- Perhitungan total.
+- Checkout.
+- Pembuatan nomor pesanan.
+- Idempotency.
+- Konfirmasi pembayaran.
+- Perubahan status produksi.
+- Validasi role.
+- Pencatatan transaksi.
+- Audit log.
+
+Business logic harus berada di Cloud Functions.
+
+## 8.3 FastAPI Compatibility
+
+Apabila FastAPI `server.py` diperlukan untuk kebutuhan transport atau external preview connectivity, FastAPI hanya boleh berfungsi sebagai proxy menuju Cloud Functions Emulator.
+
+FastAPI tidak boleh:
+
+- Menyimpan business logic.
+- Menghitung total sebagai sumber kebenaran.
+- Mengelola status pesanan sebagai sumber kebenaran.
+- Menggunakan MongoDB sebagai database inti.
+- Menggantikan Cloud Functions.
+
+## 8.4 Frontend Responsibilities
+
+Frontend bertanggung jawab untuk:
+
+- Menampilkan UI.
+- Mengelola interaksi pengguna.
+- Menampilkan menu.
+- Mengelola keranjang sementara.
+- Memanggil callable functions.
+- Menampilkan hasil backend.
+- Menangani loading dan error.
+- Menampilkan dashboard sesuai role.
+
+Frontend bukan sumber kebenaran transaksi.
+
+---
+
+# 9. DATA ARCHITECTURE
+
+Struktur logis data Firestore yang diperlukan:
+
+## 9.1 Tables
+
+Menyimpan informasi meja.
+
+Field konseptual:
+
+- tableId
+- name/number
+- qrTokenHash atau mekanisme penyimpanan token aman
+- isActive
+- createdAt
+- updatedAt
+
+## 9.2 Products
+
+Menyimpan menu.
+
+Field konseptual:
+
+- productId
+- name
+- description
+- categoryId
+- price
+- image
+- isAvailable
+- createdAt
+- updatedAt
+
+## 9.3 Categories
+
+Menyimpan kategori menu.
+
+Field konseptual:
+
+- categoryId
+- name
+- isActive
+- sortOrder
+
+## 9.4 Orders
+
+Menyimpan pesanan.
+
+Field konseptual:
+
+- orderId
+- orderNumber
+- tableId
+- items
+- subtotal
+- total
+- paymentStatus
+- fulfillmentStatus
+- createdAt
+- updatedAt
+- paidAt
+
+Setiap item harus memiliki snapshot informasi produk dan harga saat checkout.
+
+## 9.5 Payments
+
+Menyimpan informasi pembayaran.
+
+Field konseptual:
+
+- paymentId
+- orderId
+- method
+- amount
+- status
+- verifiedBy
+- verifiedAt
+- createdAt
+
+## 9.6 Staff
+
+Menyimpan informasi staf dan role.
+
+Field konseptual:
+
+- uid
+- displayName
+- role
+- isActive
+- createdAt
+- updatedAt
+
+## 9.7 Idempotency Records
+
+Menyimpan identitas request checkout untuk mencegah duplikasi pesanan.
+
+## 9.8 Audit Logs
+
+Mencatat tindakan penting:
+
+- Checkout.
+- Payment confirmation.
+- Perubahan status produksi.
+- Perubahan menu.
+- Perubahan meja.
+- Perubahan role.
+- Perubahan konfigurasi penting.
+
+Catatan: Struktur di atas merupakan kebutuhan data logis. Detail collection, document ID, indeks, dan skema final harus ditentukan saat implementasi tanpa mengurangi requirement keamanan.
+
+---
+
+# 10. SECURITY REQUIREMENTS
+
+Keamanan merupakan requirement wajib.
+
+## 10.1 Firestore Security Rules
+
+Rules harus:
+
+- Menolak akses yang tidak sah.
+- Membatasi akses berdasarkan role.
+- Melindungi data transaksi.
+- Mencegah perubahan harga dari client.
+- Mencegah perubahan status secara langsung oleh client.
+- Membatasi akses pelanggan anonim.
+- Melindungi informasi pesanan.
+
+## 10.2 Backend Validation
+
+Backend wajib melakukan validasi terhadap:
+
+- QR token.
+- Table status.
+- Product status.
+- Product price.
+- Quantity.
+- Total.
+- Payment method.
+- Order status.
+- Staff role.
+- Request authorization.
+
+## 10.3 Idempotency
+
+Checkout dan operasi penting harus aman terhadap pengiriman request berulang.
+
+Tujuannya:
+
+- Mencegah pesanan duplikat.
+- Mencegah pembayaran tercatat dua kali.
+- Mencegah perubahan status ganda.
+- Menjamin konsistensi transaksi.
+
+## 10.4 Price Integrity
+
+Harga dan total pembayaran wajib dihitung di backend.
+
+Semua nilai uang menggunakan integer IDR.
+
+Dilarang menggunakan floating-point sebagai representasi nominal transaksi.
+
+## 10.5 Auditability
+
+Tindakan penting harus memiliki catatan:
+
+- Siapa yang melakukan.
+- Tindakan yang dilakukan.
+- Objek yang diubah.
+- Waktu tindakan.
+- Hasil tindakan.
+
+---
+
+# 11. NON-FUNCTIONAL REQUIREMENTS
+
+## 11.1 Performance
+
+- UI harus responsif.
+- Dashboard harus nyaman digunakan pada tablet.
+- Customer page harus nyaman digunakan pada smartphone.
+- Operasi database harus efisien.
+- Hindari query yang tidak diperlukan.
+
+## 11.2 Reliability
+
+- Checkout harus konsisten.
+- Pesanan tidak boleh hilang akibat request berulang.
+- Perubahan status harus tervalidasi.
+- Kegagalan request harus memberikan error yang jelas.
+- Backend harus menjadi sumber kebenaran.
+
+## 11.3 Usability
+
+Bahasa antarmuka utama: Bahasa Indonesia.
+
+Perangkat utama:
+
+- Smartphone untuk pelanggan.
+- Tablet untuk kasir.
+- Desktop/tablet untuk admin dan staf produksi.
+
+## 11.4 Maintainability
+
+- Struktur kode modular.
+- Pemisahan frontend dan business logic.
+- Validasi terpusat.
+- Dokumentasi implementasi.
+- Testing otomatis.
+- Tidak membuat perubahan arsitektur tanpa alasan dan persetujuan.
+
+---
+
+# 12. MVP SCOPE
+
+## 12.1 Included Features
+
+MVP wajib mencakup:
+
+1. QR Code per meja.
+2. Validasi QR dan meja.
+3. Customer menu.
+4. Shopping cart.
+5. Checkout tanpa login.
+6. Nomor pesanan individual.
+7. Order success page.
+8. Cashier dashboard.
+9. Verifikasi pembayaran tunai.
+10. Verifikasi pembayaran QRIS secara manual.
+11. Production dashboard.
+12. Status cooking.
+13. Status ready.
+14. Status served.
+15. Admin dashboard.
+16. Menu management.
+17. Table management.
+18. Staff management.
+19. Transaction management.
+20. Firebase Authentication.
+21. Firestore Security Rules.
+22. Cloud Functions.
+23. Local Emulator Testing.
+
+## 12.2 Explicitly Excluded From MVP
+
+Fitur berikut tidak boleh dianggap sebagai requirement MVP:
+
+- Printer thermal otomatis.
+- Integrasi payment gateway.
+- QRIS otomatis.
+- Online payment otomatis.
+- Customer login.
+- Customer account management.
+- Loyalty program.
+- Customer points.
+- Delivery system.
+- Multi-branch management.
+- Integrasi aplikasi pihak ketiga yang belum disetujui.
+
+Fitur tambahan membutuhkan persetujuan owner dan pembaruan PRD.
+
+---
+
+# 13. ACCEPTANCE CRITERIA
+
+Sistem dinyatakan memenuhi requirement apabila seluruh skenario berikut berhasil.
+
+## 13.1 Customer
+
+- [ ] Pelanggan dapat membuka halaman melalui QR meja.
+- [ ] QR meja valid dapat digunakan.
+- [ ] QR meja tidak aktif ditolak.
+- [ ] Pelanggan tidak perlu login.
+- [ ] Pelanggan dapat melihat menu resmi.
+- [ ] Pelanggan dapat menambahkan produk ke keranjang.
+- [ ] Pelanggan dapat mengubah quantity.
+- [ ] Pelanggan dapat checkout.
+- [ ] Checkout menghasilkan nomor unik.
+- [ ] Checkout tidak membuat pesanan duplikat.
+- [ ] Total dihitung ulang oleh backend.
+- [ ] Halaman konfirmasi hanya menampilkan nomor pesanan dan total.
+
+## 13.2 Cashier
+
+- [ ] Kasir dapat login.
+- [ ] Kasir dapat melihat pesanan pending.
+- [ ] Kasir dapat melihat detail pesanan.
+- [ ] Kasir dapat mengonfirmasi pembayaran tunai.
+- [ ] Kasir dapat mengonfirmasi pembayaran QRIS setelah verifikasi manual.
+- [ ] Pembayaran tercatat dengan benar.
+- [ ] Pesanan yang belum dibayar tidak diteruskan ke produksi.
+
+## 13.3 Production
+
+- [ ] Pesanan yang sudah dibayar muncul di produksi.
+- [ ] Pesanan pending tidak dapat dimulai.
+- [ ] Status dapat berubah menjadi cooking.
+- [ ] Status dapat berubah menjadi ready.
+- [ ] Status dapat berubah menjadi served.
+- [ ] Perubahan status tercatat.
+
+## 13.4 Admin
+
+- [ ] Admin dapat login.
+- [ ] Admin dapat mengelola menu.
+- [ ] Admin dapat mengelola kategori.
+- [ ] Admin dapat mengelola meja.
+- [ ] Admin dapat membuat QR Code.
+- [ ] Admin dapat mengelola staf.
+- [ ] Admin dapat melihat transaksi.
+- [ ] Akses sesuai role.
+
+## 13.5 Security
+
+- [ ] Client tidak dapat memanipulasi harga.
+- [ ] Client tidak dapat memanipulasi total.
+- [ ] Client tidak dapat mengubah status pembayaran secara langsung.
+- [ ] Client tidak dapat mengubah status produksi secara langsung.
+- [ ] QR token tidak dapat mengakses data pesanan lain.
+- [ ] Role diperiksa oleh backend.
+- [ ] Request checkout berulang tidak menghasilkan transaksi ganda.
+- [ ] Firestore Security Rules telah diuji.
+
+---
+
+# 14. TESTING STRATEGY
+
+Testing dilakukan menggunakan Firebase Local Emulator Suite.
+
+Komponen yang perlu diuji:
+
+- Firestore Emulator.
+- Authentication Emulator.
+- Functions Emulator.
+
+Test cases minimal:
+
+1. Valid QR token.
+2. Invalid QR token.
+3. Inactive table.
+4. Valid checkout.
+5. Invalid product.
+6. Unavailable product.
+7. Manipulated price.
+8. Manipulated total.
+9. Invalid quantity.
+10. Duplicate checkout.
+11. Payment confirmation.
+12. Duplicate payment confirmation.
+13. Unauthorized payment confirmation.
+14. Production before payment.
+15. Valid production transition.
+16. Invalid production transition.
+17. Role authorization.
+18. Firestore unauthorized access.
+19. Order number uniqueness.
+20. Asia/Jakarta date handling.
+
+Tidak boleh mengklaim testing berhasil tanpa menjalankan test dan memeriksa hasilnya.
+
+---
+
+# 15. DEVELOPMENT & DEPLOYMENT POLICY
+
+## 15.1 Current Development Authorization
+
+Owner telah menyetujui:
+
+- Local development.
+- Firebase Emulator.
+- Implementasi berdasarkan PRD.
+- Pengujian lokal.
+- Audit kode.
+- Dokumentasi teknis.
+
+## 15.2 Production Restrictions
+
+**PRODUCTION DEPLOYMENT: BLOCKED**
+
+Agent tidak diperbolehkan melakukan tindakan berikut tanpa persetujuan eksplisit owner:
+
+- Membuat Firebase project baru.
+- Mengaktifkan Firebase Blaze Plan.
+- Mengaktifkan billing.
+- Mengubah resource Firebase production.
+- Mengubah Firestore Rules production.
+- Deploy Cloud Functions production.
+- Deploy Firebase Hosting production.
+- Menghapus resource production.
+- Melakukan migrasi data production.
+- Melakukan tindakan yang berpotensi menimbulkan biaya.
+
+Semua pengujian dilakukan pada environment lokal menggunakan project emulator/demo.
+
+Project emulator dapat menggunakan:
+
+`pts69-demo`
+
+Tidak boleh menganggap project tersebut sebagai project production.
+
+## 15.3 Approval Requirement
+
+Deployment hanya boleh dilakukan setelah owner memberikan persetujuan eksplisit.
+
+Persetujuan untuk local development bukan persetujuan untuk production deployment.
+
+---
+
+# 16. IMPLEMENTATION PRIORITY
+
+Urutan implementasi:
+
+**Phase 1 – Repository Audit**
+- Audit struktur project.
+- Audit frontend.
+- Audit dependency.
+- Audit konfigurasi.
+- Audit fitur yang sudah tersedia.
+- Identifikasi gap terhadap PRD.
+
+**Phase 2 – Firebase Foundation**
+- Firebase initialization.
+- Emulator configuration.
+- Authentication.
+- Firestore.
+- Cloud Functions.
+- Security Rules.
+
+**Phase 3 – Core Backend**
+- QR validation.
+- Table validation.
+- Product validation.
+- Checkout.
+- Order number generation.
+- Idempotency.
+- Payment confirmation.
+- Production state management.
+
+**Phase 4 – Customer System**
+- Menu.
+- Cart.
+- Checkout.
+- Order success.
+
+**Phase 5 – Cashier System**
+- Order management.
+- Payment verification.
+- Payment history.
+
+**Phase 6 – Production System**
+- Production queue.
+- Cooking.
+- Ready.
+- Served.
+
+**Phase 7 – Admin System**
+- Dashboard.
+- Menu management.
+- Table management.
+- Staff management.
+- Transaction management.
+- Settings.
+
+**Phase 8 – Integration & Testing**
+- Frontend/backend integration.
+- Emulator tests.
+- Security tests.
+- Acceptance tests.
+- Bug fixing.
+
+**Phase 9 – Final Audit**
+- PRD compliance audit.
+- Security audit.
+- Functional audit.
+- Documentation.
+- Deployment readiness report.
+
+Production deployment tetap membutuhkan persetujuan terpisah.
+
+---
+
+# 17. DESIGN DIRECTION
+
+Referensi visual:
+
+`https://warkop-print-revive.lovable.app`
+
+Brand identity:
+
+- Primary Red: `#F51F2B`
+- Cream: `#F6EEDF`
+- Beige: `#DED4C5`
+- Charcoal: `#191919`
+
+Typography:
+
+- Anton.
+- DM Sans.
+- Barlow Condensed.
+
+Visual direction:
+
+- Warkop-inspired visual identity.
+- Bold typography.
+- High contrast.
+- Strong black shadows.
+- Minimal but expressive layouts.
+- Mobile-first customer interface.
+- Tablet-friendly cashier interface.
+- Clear operational dashboard.
+
+Design reference tidak boleh mengubah business logic atau requirement yang sudah ditetapkan.
+
+---
+
+# 18. DEFINITION OF DONE
+
+Project dinyatakan selesai pada tahap MVP apabila:
+
+1. Seluruh fitur MVP telah diimplementasikan.
+2. Seluruh alur pemesanan berfungsi.
+3. Checkout berjalan melalui Cloud Functions.
+4. Pembayaran harus dikonfirmasi kasir.
+5. Produksi hanya berjalan setelah pembayaran.
+6. Dashboard sesuai role.
+7. Security Rules telah diuji.
+8. Emulator tests berhasil.
+9. Acceptance criteria terpenuhi.
+10. Tidak ada blocker kritis.
+11. Dokumentasi tersedia.
+12. Final audit selesai.
+13. Tidak ada perubahan yang melanggar PRD.
+
+Selesainya MVP tidak otomatis memberikan izin deployment production.
+
+---
+
+# 19. FINAL PROJECT DECISIONS
+
+| Area | Final Decision |
+|---|---|
+| Product | Warkop PTS 69 |
+| Ordering | QR Code per meja |
+| Customer login | Tidak diperlukan |
+| Order model | Individual order |
+| Checkout | Backend validated |
+| Order number | PTS-YYYYMMDD-001 |
+| Currency | IDR integer |
+| Timezone | Asia/Jakarta |
+| Backend | Firebase |
+| Database | Firestore |
+| Business logic | Cloud Functions |
+| Authentication | Firebase Auth untuk staf |
+| Payment | Tunai dan QRIS |
+| Payment verification | Manual oleh kasir |
+| Production trigger | Setelah pembayaran dikonfirmasi |
+| Production status | pending, cooking, ready, served |
+| Cashier device | Tablet |
+| Customer confirmation | Nomor pesanan + total |
+| Printer | Tidak termasuk MVP |
+| Testing | Firebase Emulator |
+| Production deployment | Memerlukan explicit owner approval |
+
+---
+
+# 20. FINAL AUTHORITY STATEMENT
+
+Dokumen ini merupakan acuan utama pengembangan Warkop PTS 69.
+
+Semua developer, coding agent, AI agent, dan pihak yang terlibat wajib mengikuti ketentuan di dalam dokumen ini.
+
+Tidak diperbolehkan:
+
+- Mengganti teknologi inti tanpa persetujuan.
+- Mengubah business workflow tanpa persetujuan.
+- Menambahkan fitur di luar MVP tanpa persetujuan.
+- Membuat data menu atau harga fiktif.
+- Menggunakan database alternatif sebagai backend utama.
+- Memindahkan business logic ke frontend.
+- Melewati validasi backend.
+- Melakukan production deployment tanpa izin owner.
+
+Jika terdapat konflik antara implementasi lama dan PRD ini, requirement PRD menjadi acuan.
+
+Jika terdapat requirement yang belum jelas, agent wajib melakukan audit dan meminta klarifikasi, bukan membuat asumsi sendiri.
+
+**END OF DOCUMENT**
+
+**WARKOP PTS 69 – FINAL PRD v1.0**  
+**STATUS: FINAL / SOURCE OF TRUTH**

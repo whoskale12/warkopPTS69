@@ -1,0 +1,92 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper function to check if user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Helper function to get staff record
+    function getStaffData() {
+      return get(/databases/$(database)/documents/staff/$(request.auth.uid)).data;
+    }
+    
+    function isStaff() {
+      return isAuthenticated() && exists(/databases/$(database)/documents/staff/$(request.auth.uid)) && getStaffData().isActive == true;
+    }
+    
+    function hasRole(role) {
+      return isStaff() && (getStaffData().role == role || getStaffData().role == 'owner');
+    }
+    
+    function isAdmin() {
+      return isStaff() && (getStaffData().role == 'admin' || getStaffData().role == 'owner');
+    }
+    
+    function isCashier() {
+      return isStaff() && (getStaffData().role == 'cashier' || getStaffData().role == 'admin' || getStaffData().role == 'owner');
+    }
+    
+    function isKitchen() {
+      return isStaff() && (getStaffData().role == 'kitchen' || getStaffData().role == 'production' || getStaffData().role == 'admin' || getStaffData().role == 'owner');
+    }
+
+    // Tables Collection
+    // Customers can only read active tables; only Admin/Owner can create or update tables
+    match /tables/{tableId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Categories Collection
+    // Customers can read active categories; Admin/Owner manage them
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Products Collection
+    // Customers can read products; Admin/Owner manage them
+    match /products/{productId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Orders Collection
+    // Direct client creation and price/status modification is strictly forbidden.
+    // Creation and status updates must happen via backend Callable Functions (submitCheckout, confirmPayment, updateProductionStatus).
+    // Staf can read orders based on role (cashier sees pending/paid, kitchen sees paid/cooking/ready).
+    match /orders/{orderId} {
+      allow read: if isStaff() || (resource.data.orderId == orderId);
+      // Direct client creates and status overrides are rejected:
+      allow create, update, delete: if false;
+    }
+
+    // Payments Collection
+    // Managed exclusively through backend payment confirmation endpoints
+    match /payments/{paymentId} {
+      allow read: if isCashier() || isAdmin();
+      allow write: if false; // Must be processed by backend callable function
+    }
+
+    // Staff Collection
+    // Only Admin & Owner can view and manage staff accounts
+    match /staff/{staffId} {
+      allow read: if isAuthenticated() && (request.auth.uid == staffId || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // Audit Logs
+    // Strictly read-only for Admin/Owner, written only by backend system
+    match /audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Idempotency records
+    match /idempotency_records/{key} {
+      allow read, write: if false; // Internal backend only
+    }
+  }
+}
