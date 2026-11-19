@@ -17,7 +17,7 @@ import {
   StaffAttendanceRecord,
   AccountCoA,
   JournalEntry
-} from '../types';
+} from '../types.js';
 
 export function getJakartaDate(): { dateStr: string; fullIso: string; displayTime: string } {
   const now = new Date();

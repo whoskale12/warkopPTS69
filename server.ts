@@ -4,9 +4,9 @@ import express, { Request, Response, NextFunction } from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { db, getJakartaDate } from './src/server/db';
-import { runPrdTestSuite } from './src/server/testRunner';
-import { requireAuth, AuthRequest } from './src/middleware/auth.ts';
+import { db, getJakartaDate } from './src/server/db.js';
+import { runPrdTestSuite } from './src/server/testRunner.js';
+import { requireAuth, AuthRequest } from './src/middleware/auth.js';
 import {
   persistOrderToPostgres,
   persistProductToPostgres,
@@ -16,7 +16,7 @@ import {
   hydrateAndSyncDatabase,
   getSupabaseSyncState,
   setExternalSupabaseUrl
-} from './src/db/users.ts';
+} from './src/db/users.js';
 import {
   Order,
   OrderItem,
@@ -25,7 +25,7 @@ import {
   PaymentSplitEntry,
   SalesChannel,
   PosOperationalMode
-} from './src/types';
+} from './src/types.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

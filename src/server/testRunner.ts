@@ -1,5 +1,5 @@
-import { db, getJakartaDate } from './db';
-import { TestCaseResult, Order } from '../types';
+import { db, getJakartaDate } from './db.js';
+import { TestCaseResult, Order } from '../types.js';
 
 export function runPrdTestSuite(): TestCaseResult[] {
   const results: TestCaseResult[] = [];
