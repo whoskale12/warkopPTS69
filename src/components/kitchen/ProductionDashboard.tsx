@@ -291,7 +291,7 @@ export const ProductionDashboard: React.FC = () => {
                       <button
                         onClick={() => handleUpdateStatus(order.id, 'cooking')}
                         disabled={isUpdating === order.id}
-                        className="w-full bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs sm:text-sm py-2.5 px-3 rounded-xl shadow-subtle flex items-center justify-center gap-2 transition-all active:scale-95"
+                        className="w-full bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs sm:text-sm min-h-[44px] px-3 py-2 rounded-xl shadow-subtle flex items-center justify-center gap-2 transition-all active:scale-95"
                       >
                         <Flame className="w-4 h-4" />
                         <span>Mulai Masak</span>
@@ -302,7 +302,7 @@ export const ProductionDashboard: React.FC = () => {
                       <button
                         onClick={() => handleUpdateStatus(order.id, 'ready')}
                         disabled={isUpdating === order.id}
-                        className="w-full bg-[#E52530] hover:bg-[#d01e28] text-white font-semibold text-xs sm:text-sm py-2.5 px-3 rounded-xl shadow-subtle flex items-center justify-center gap-2 transition-all active:scale-95"
+                        className="w-full bg-[#E52530] hover:bg-[#d01e28] text-white font-semibold text-xs sm:text-sm min-h-[44px] px-3 py-2 rounded-xl shadow-subtle flex items-center justify-center gap-2 transition-all active:scale-95"
                       >
                         <BellRing className="w-4 h-4 animate-bounce" />
                         <span>Makanan Siap Saji!</span>

@@ -35,7 +35,7 @@ export const StaffLoginModal: React.FC<Props> = ({ isOpen, onClose, targetRole =
   }, [targetRole, isOpen]);
 
   const handleKeyPress = React.useCallback((digit: string) => {
-    setPin(prev => (prev.length < 4 ? prev + digit : prev));
+    setPin(prev => (prev.length < 4 ? (prev + digit).slice(0, 4) : prev));
     setErrorMessage(null);
   }, []);
 

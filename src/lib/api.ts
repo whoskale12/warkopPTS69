@@ -16,11 +16,22 @@ import { offlineEngine } from './offlineSync';
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
-const apiFetch: typeof fetch = (input, init) => {
-  if (typeof input === 'string' && input.startsWith('/api/')) {
-    return globalThis.fetch(`${API_BASE_URL}${input}`, init);
+const apiFetch: typeof fetch = async (input, init) => {
+  const url = typeof input === 'string' && input.startsWith('/api/')
+    ? `${API_BASE_URL}${input}`
+    : input;
+  
+  try {
+    const res = await globalThis.fetch(url, init);
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({}));
+      throw new Error(errorData.error || `Request gagal: ${res.statusText}`);
+    }
+    return res;
+  } catch (err) {
+    console.error(`API Fetch Error [${url}]:`, err);
+    throw err;
   }
-  return globalThis.fetch(input, init);
 };
 
 const fetch = apiFetch;
@@ -43,7 +54,6 @@ export const api = {
       if (cached) return { categories: cached.categories, products: cached.products };
     }
     const res = await fetch('/api/menu');
-    if (!res.ok) throw new Error('Gagal memuat menu');
     const data = await res.json();
     offlineEngine.saveBootstrapCache(data);
     return data;

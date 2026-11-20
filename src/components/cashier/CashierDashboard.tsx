@@ -1644,7 +1644,7 @@ export const CashierDashboard: React.FC = () => {
                 <button
                   onClick={handleConfirmOrderPayment}
                   disabled={isProcessing}
-                  className="flex-2 py-2.5 bg-[#E52530] text-white rounded-xl font-bold"
+                  className="flex-2 py-2.5 min-h-[44px] bg-[#E52530] text-white rounded-xl font-bold"
                 >
                   {isProcessing ? 'Memproses...' : 'Konfirmasi & Kirim ke Dapur'}
                 </button>

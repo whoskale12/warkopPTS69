@@ -69,7 +69,7 @@ export const CustomerView: React.FC = () => {
   const cartItemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
-    <div className="min-h-screen pb-32">
+    <div className="min-h-screen pb-32 w-full max-w-full overflow-x-hidden">
       {/* Warm Minimalist Welcome Banner */}
       <div className="bg-white border-b border-stone-200/80 px-4 py-6 sm:py-8">
         <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

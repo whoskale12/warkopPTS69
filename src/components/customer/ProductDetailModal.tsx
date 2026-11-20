@@ -42,7 +42,7 @@ export const ProductDetailModal: React.FC<Props> = ({ product, onClose, onAddToC
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="bg-white rounded-t-3xl sm:rounded-2xl border border-stone-200/80 w-full max-w-lg shadow-elevation max-h-[90vh] flex flex-col text-[#1C1917] animate-in slide-in-from-bottom duration-200">
+      <div className="bg-white rounded-t-3xl sm:rounded-2xl border border-stone-200/80 w-full max-w-lg shadow-elevation max-h-[95vh] sm:max-h-[90vh] flex flex-col text-[#1C1917] animate-in slide-in-from-bottom duration-200">
         {/* Header */}
         <div className="flex items-center justify-between p-4 sm:p-5 border-b border-stone-100">
           <div>

@@ -40,6 +40,12 @@ export const CartDrawer: React.FC<Props> = ({ isOpen, onClose }) => {
       setErrorMessage('Mohon isi Nama Pemesan terlebih dahulu agar pesanan mudah dipanggil.');
       return;
     }
+    
+    const cleanName = customerName.trim();
+    if (cleanName.length === 0) {
+      setErrorMessage('Nama pemesan tidak boleh kosong.');
+      return;
+    }
 
     setIsLoading(true);
     setErrorMessage(null);

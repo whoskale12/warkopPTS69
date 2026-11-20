@@ -7,11 +7,11 @@ export const TableQrModal: React.FC = () => {
   const { isTableQrModalOpen, setIsTableQrModalOpen, tableForQrView, setCurrentTable } = useApp();
   const [copied, setCopied] = React.useState(false);
   const defaultOrigin = React.useMemo(() => {
+    // Priority: window.location.origin (current environment)
     const rawOrigin = window.location.origin;
-    // Automatically convert private AI Studio dev URL (ais-dev-) to shared preview URL (ais-pre-)
-    return rawOrigin.includes('ais-dev-')
-      ? rawOrigin.replace('ais-dev-', 'ais-pre-')
-      : rawOrigin;
+    if (rawOrigin.includes('vercel.app') || rawOrigin.includes('localhost')) return rawOrigin;
+    // Fallback
+    return 'https://warkoppts69.vercel.app';
   }, []);
   const [customOrigin, setCustomOrigin] = React.useState(defaultOrigin);
 
