@@ -50,7 +50,9 @@ async function startServer() {
     'capacitor://localhost',
     'http://localhost',
     'https://localhost',
-    'https://warkoppts69.onrender.com'
+    'https://warkoppts69.onrender.com',
+    'https://warkoppts69.vercel.app',
+    'https://ptsfixbangeetttt.vercel.app'
   ]);
 
   app.use((req: Request, res: Response, next: NextFunction) => {
