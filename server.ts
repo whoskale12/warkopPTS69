@@ -46,26 +46,48 @@ const MDR_RATES: Record<PaymentMethod, number> = {
 async function startServer() {
   const app = express();
   const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
-  const allowedOrigins = new Set([
-    'capacitor://localhost',
-    'http://localhost',
-    'https://localhost',
-    'https://warkoppts69.onrender.com',
-    'https://warkoppts69.vercel.app',
-    'https://ptsfixbangeetttt.vercel.app'
-  ]);
+  const cors = () => {
+    return (req: Request, res: Response, next: NextFunction) => {
+      const origin = req.headers.origin;
 
-  app.use((req: Request, res: Response, next: NextFunction) => {
-    const origin = req.headers.origin;
-    if (origin && allowedOrigins.has(origin)) {
-      res.setHeader('Access-Control-Allow-Origin', origin);
-      res.setHeader('Vary', 'Origin');
-      res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,x-staff-id,x-staff-role');
-    }
-    if (req.method === 'OPTIONS') return res.sendStatus(204);
-    next();
-  });
+      // Izinkan request tanpa origin (curl, mobile native, dll.)
+      if (!origin) {
+        next();
+        return;
+      }
+
+      // Origin lokal & Capacitor yang diizinkan
+      const allowedLocalOrigins = [
+        'capacitor://localhost',
+        'http://localhost',
+        'https://localhost',
+        'http://localhost:5173',
+        'http://localhost:3000'
+      ];
+
+      // Validasi origin: lokal atau semua subdomain *.vercel.app
+      const isAllowed =
+        allowedLocalOrigins.includes(origin) ||
+        origin.endsWith('.vercel.app');
+
+      if (isAllowed) {
+        res.setHeader('Access-Control-Allow-Origin', origin);
+        res.setHeader('Vary', 'Origin');
+        res.setHeader('Access-Control-Allow-Credentials', 'true');
+        res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+      }
+
+      if (req.method === 'OPTIONS') {
+        return res.sendStatus(204);
+      }
+
+      next();
+    };
+  };
+
+  app.use(cors());
+  app.options('*', cors());
 
   app.use(express.json({ limit: '5mb' }));
 
