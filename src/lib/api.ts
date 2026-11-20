@@ -14,6 +14,17 @@ import {
 } from '../types';
 import { offlineEngine } from './offlineSync';
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+
+const apiFetch: typeof fetch = (input, init) => {
+  if (typeof input === 'string' && input.startsWith('/api/')) {
+    return globalThis.fetch(`${API_BASE_URL}${input}`, init);
+  }
+  return globalThis.fetch(input, init);
+};
+
+const fetch = apiFetch;
+
 export const api = {
   // Validate table QR token
   async validateTableQr(token: string): Promise<{ valid: boolean; table?: TableItem; error?: string }> {
