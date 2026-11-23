@@ -18,9 +18,11 @@ let lastSupabaseError: string | null = null;
 export function getSupabaseConfig() {
   const supabaseUrl = normalizeSupabaseUrl(runtimeSupabaseUrl || process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '');
   const supabaseKey =
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
     process.env.SUPABASE_PUBLISHABLE_KEY ||
     process.env.SUPABASE_ANON_KEY ||
-    process.env.SUPABASE_KEY;
+    process.env.SUPABASE_KEY ||
+    process.env.VITE_SUPABASE_ANON_KEY; // Backward-compatible alias; keep server-only in production.
   // No hardcoded fallback key
   return {
     supabaseUrl,
@@ -96,8 +98,8 @@ export async function syncToExternalSupabase(tableName: string, record: Record<s
   const { supabaseUrl, supabaseKey, isUrlConfigured, isKeyConfigured } = getSupabaseConfig();
 
   if (!isUrlConfigured || !isKeyConfigured) {
-    lastSupabaseError = 'Supabase URL atau Publishable Key belum dikonfigurasi di environment server.';
-    return false;
+    lastSupabaseError = 'Supabase URL atau key belum dikonfigurasi di environment server.';
+    throw new Error(lastSupabaseError);
   }
 
   const sendPost = async (bodyObj: Record<string, any>) => {
@@ -146,12 +148,12 @@ export async function syncToExternalSupabase(tableName: string, record: Record<s
     } else {
       const errText = await res.text().catch(() => `HTTP ${res.status}`);
       lastSupabaseError = `${tableName}: ${errText.slice(0, 180)}`;
-      return false;
+      throw new Error(lastSupabaseError);
     }
   } catch (err: any) {
     lastSupabaseError = err?.message || 'Gagal menghubungi URL Supabase';
-    console.error(`External Supabase sync warning (${tableName}):`, err);
-    return false;
+    console.error(`External Supabase sync error (${tableName}):`, err);
+    throw new Error(lastSupabaseError, { cause: err });
   }
 }
 
@@ -345,25 +347,26 @@ export async function persistProductToPostgres(product: ProductItem) {
           updatedAt: new Date()
         }
       });
-
-    await syncToExternalSupabase('pos_products', {
-      id: product.id,
-      sku: product.sku || null,
-      barcode: product.barcode || null,
-      name: product.name,
-      description: product.description || null,
-      category_id: product.categoryId,
-      price: product.price,
-      cogs_average: product.cogsAverage || 0,
-      stock_qty: product.stockQty ?? 100,
-      is_favorite: Boolean(product.isFavorite),
-      is_available: product.isAvailable,
-      payload_json: product,
-      updated_at: new Date().toISOString()
-    });
   } catch (error) {
-    console.error('Database query failed in persistProductToPostgres:', error);
+    console.warn('Local PostgreSQL product persistence skipped:', error);
   }
+
+  // Supabase is the production source of truth and must be attempted independently.
+  await syncToExternalSupabase('pos_products', {
+    id: product.id,
+    sku: product.sku || null,
+    barcode: product.barcode || null,
+    name: product.name,
+    description: product.description || null,
+    category_id: product.categoryId,
+    price: product.price,
+    cogs_average: product.cogsAverage || 0,
+    stock_qty: product.stockQty ?? 100,
+    is_favorite: Boolean(product.isFavorite),
+    is_available: product.isAvailable,
+    payload_json: product,
+    updated_at: new Date().toISOString()
+  });
 }
 
 export async function deleteProductFromPostgres(productId: string) {

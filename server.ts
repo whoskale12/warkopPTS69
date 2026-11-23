@@ -1775,7 +1775,7 @@ async function startServer() {
     res.json(Array.from(db.products.values()));
   });
 
-  app.post('/api/admin/products', requireStaffRole(['admin']), (req: Request, res: Response) => {
+  app.post('/api/admin/products', requireStaffRole(['admin']), async (req: Request, res: Response) => {
     const { action, product } = req.body;
 
     if (action === 'save' && product) {
@@ -1810,9 +1810,18 @@ async function startServer() {
         updatedAt: now
       };
 
+      try {
+        await persistProductToPostgres(updatedProduct);
+      } catch (error: any) {
+        console.error('Supabase sync product error:', error);
+        return res.status(500).json({
+          error: 'Produk gagal disimpan ke Supabase.',
+          detail: error?.message || 'Kesalahan sinkronisasi Supabase.'
+        });
+      }
+
       db.products.set(id, updatedProduct);
       db.recordAuditLog('PRODUCT_SAVED', 'admin', 'Admin', 'admin', 'product', id, { name: updatedProduct.name, price: updatedProduct.price });
-      persistProductToPostgres(updatedProduct).catch(err => console.error('Postgres sync product error:', err));
       return res.json({ success: true, product: updatedProduct });
     }
 
