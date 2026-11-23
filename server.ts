@@ -56,16 +56,17 @@ async function startServer() {
         return;
       }
 
-      // Origin lokal & Capacitor yang diizinkan
+      // Origin lokal & Vercel yang diizinkan secara eksplisit
       const allowedLocalOrigins = [
         'capacitor://localhost',
         'http://localhost',
         'https://localhost',
         'http://localhost:5173',
-        'http://localhost:3000'
+        'http://localhost:3000',
+        'https://warkoppts69-7a766fl4v-kale23.vercel.app'
       ];
 
-      // Validasi origin: lokal atau semua subdomain *.vercel.app
+      // Validasi origin: lokal/Vercel eksplisit atau semua subdomain *.vercel.app
       const isAllowed =
         allowedLocalOrigins.includes(origin) ||
         origin.endsWith('.vercel.app');
@@ -75,7 +76,7 @@ async function startServer() {
         res.setHeader('Vary', 'Origin');
         res.setHeader('Access-Control-Allow-Credentials', 'true');
         res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
-        res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-staff-role, x-staff-id');
       }
 
       if (req.method === 'OPTIONS') {
