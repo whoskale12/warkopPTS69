@@ -77,6 +77,8 @@ export const AdminDashboard: React.FC = () => {
 
   // Modals & Forms
   const [isAddProductModalOpen, setIsAddProductModalOpen] = useState(false);
+  const [isSavingProduct, setIsSavingProduct] = useState(false);
+  const [productFormError, setProductFormError] = useState<string | null>(null);
   const [editingProduct, setEditingProduct] = useState<Partial<ProductItem>>({
     name: '',
     sku: 'SKU-NEW-01',
@@ -356,17 +358,43 @@ export const AdminDashboard: React.FC = () => {
 
   // Product Actions
   const handleSaveProduct = async () => {
-    if (!editingProduct.name || !editingProduct.price) return;
+    const productName = editingProduct.name?.trim();
+    const productPrice = Number(editingProduct.price);
+
+    // Reset error saat user mencoba menyimpan
+    setProductFormError(null);
+
+    if (!productName) {
+      setProductFormError('Nama Produk wajib diisi.');
+      showToast('Nama produk wajib diisi.');
+      return;
+    }
+    if (!Number.isFinite(productPrice) || productPrice <= 0) {
+      setProductFormError('Harga Jual harus lebih besar dari 0.');
+      showToast('Harga Jual harus lebih besar dari 0.');
+      return;
+    }
+    if (isSavingProduct) return;
+
+    setIsSavingProduct(true);
     try {
       await api.adminProductAction({
         action: 'save',
-        product: editingProduct
+        product: {
+          ...editingProduct,
+          name: productName,
+          price: productPrice
+        }
       });
+
       setIsAddProductModalOpen(false);
-      showToast(`Produk "${editingProduct.name}" berhasil disimpan ke katalog.`);
+      showToast(`Produk "${productName}" berhasil disimpan ke katalog.`);
       await loadData();
     } catch (e: any) {
-      showToast(e.message);
+      setProductFormError(e.message || 'Gagal menyimpan produk.');
+      showToast(e.message || 'Gagal menyimpan produk.');
+    } finally {
+      setIsSavingProduct(false);
     }
   };
 
@@ -2061,14 +2089,27 @@ export const AdminDashboard: React.FC = () => {
               <h3 className="font-bold text-lg text-stone-900">
                 {editingProduct.id ? 'Edit Produk & Deskripsi' : 'Tambah Produk / SKU Baru'}
               </h3>
+              {productFormError && (
+                <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 font-semibold flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>{productFormError}</span>
+                </div>
+              )}
               <div>
                 <label className="block font-semibold mb-1">Nama Produk *</label>
                 <input
                   type="text"
                   value={editingProduct.name || ''}
-                  onChange={e => setEditingProduct({ ...editingProduct, name: e.target.value })}
+                  onChange={e => {
+                    setEditingProduct({ ...editingProduct, name: e.target.value });
+                    if (productFormError) setProductFormError(null);
+                  }}
                   placeholder="Contoh: Kopi Susu Gula Aren PTS"
-                  className="w-full border border-stone-200 rounded-xl p-2.5"
+                  className={`w-full border rounded-xl p-2.5 ${
+                    productFormError?.includes('Nama')
+                      ? 'border-red-400 bg-red-50/40'
+                      : 'border-stone-200'
+                  }`}
                 />
               </div>
               <div>
@@ -2141,13 +2182,18 @@ export const AdminDashboard: React.FC = () => {
                   <input
                     type="number"
                     value={editingProduct.price ?? 0}
-                    onChange={e =>
+                    onChange={e => {
                       setEditingProduct({
                         ...editingProduct,
                         price: parseInt(e.target.value, 10) || 0
-                      })
-                    }
-                    className="w-full border border-stone-200 rounded-xl p-2.5 font-mono font-bold"
+                      });
+                      if (productFormError) setProductFormError(null);
+                    }}
+                    className={`w-full border rounded-xl p-2.5 font-mono font-bold ${
+                      productFormError?.includes('Harga')
+                        ? 'border-red-400 bg-red-50/40'
+                        : 'border-stone-200'
+                    }`}
                   />
                 </div>
                 <div>
@@ -2168,16 +2214,19 @@ export const AdminDashboard: React.FC = () => {
 
               <div className="pt-3 flex gap-2">
                 <button
+                  type="button"
                   onClick={() => setIsAddProductModalOpen(false)}
                   className="flex-1 py-2.5 border border-stone-200 rounded-xl font-semibold"
                 >
                   Batal
                 </button>
                 <button
+                  type="button"
+                  disabled={isSavingProduct}
                   onClick={handleSaveProduct}
-                  className="flex-1 py-2.5 bg-[#E52530] text-white rounded-xl font-bold"
+                  className="flex-1 py-2.5 bg-[#E52530] hover:bg-[#d01e28] text-white rounded-xl font-bold disabled:opacity-50"
                 >
-                  Simpan Produk
+                  {isSavingProduct ? 'Menyimpan...' : 'Simpan Produk'}
                 </button>
               </div>
             </div>
